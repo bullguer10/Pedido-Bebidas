@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pedido de bebidas</title>
+<meta name="claude:search" content="Calculadora de pedidos de bebidas para un restaurante. Se anota cuántas unidades hay de cada producto y la página arma el pedido por proveedor, listo para copiar o enviar por WhatsApp.">
+<style>
+:root{color-scheme:light;--bg:#f3f6f5;--card:#fff;--ink:#14231f;--mute:#53655f;--line:#d5dfdb;--acc:#0b6b50;--on:#fff;--warn:#8a5200;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1a17;--card:#172521;--ink:#e8f1ee;--mute:#9db1aa;--line:#2c3f39;--acc:#5fd3ae;--on:#06281d;--warn:#ffc266}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1a17;--card:#172521;--ink:#e8f1ee;--mute:#9db1aa;--line:#2c3f39;--acc:#5fd3ae;--on:#06281d;--warn:#ffc266}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+body[data-p="Coca-Cola"],button[data-t="Coca-Cola"]{--acc:#d0001b;--on:#fff;--head:#000}
+body[data-p="Postobón"],button[data-t="Postobón"]{--acc:#c81a68;--on:#fff}
+body[data-p="Cerveza"],button[data-t="Cerveza"]{--acc:#d99a00;--on:#1c1400}
+h1{font-size:1.6rem;margin:.2rem 0 .6rem;padding:.8rem;border-radius:.5rem;background:var(--head,var(--acc));color:var(--on);border-bottom:6px solid var(--acc)}
+h2{border-bottom:3px solid var(--acc);padding-bottom:.2rem}
+h2{font-size:1.05rem;margin:1.4rem 0 .3rem}
+p{margin:.3rem 0;color:var(--mute)}
+nav{display:flex;gap:.4rem;margin:1rem 0}
+button,.btn{font:600 1rem system-ui,sans-serif;padding:.75rem;border-radius:.5rem;border:1px solid var(--acc);background:var(--card);color:var(--ink);cursor:pointer;text-align:center;text-decoration:none}
+nav button{flex:1}
+button[aria-pressed=true],.main{background:var(--acc);color:var(--on)}
+.step{display:flex;gap:.35rem;flex:none}
+.step button{width:2.75rem;padding:0;font-size:1.5rem;touch-action:manipulation}
+input[type=number]{appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{-webkit-appearance:none}
+.item{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.55rem .75rem;background:var(--card);border-bottom:1px solid var(--line)}
+small{display:block;color:var(--mute)}
+input{width:3.8rem;font:700 1.3rem system-ui,sans-serif;text-align:center;padding:.4rem;border:2px solid var(--line);border-radius:.5rem;background:var(--bg);color:var(--ink)}
+textarea{width:100%;min-height:12rem;font:inherit;padding:.75rem;border:1px solid var(--line);border-radius:.5rem;background:var(--card);color:var(--ink)}
+.warn{color:var(--warn)}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.row>*{flex:1}
+[hidden]{display:none!important}
+#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;padding:1rem;text-align:center;background:#111;color:#fff;animation:bye .4s 1.6s forwards}
+#splash strong{font-size:1.5rem;max-width:18rem}
+#splash b{font-size:2.2rem;color:#ffb81c}
+#splash .fill{animation:fill 1.2s ease-out both;transform-origin:50% 100%;transform-box:fill-box}
+#splash circle{animation:up .9s ease-in infinite;opacity:0}
+@keyframes fill{from{transform:scaleY(0)}}
+@keyframes up{30%{opacity:.9}to{transform:translateY(-55px);opacity:0}}
+@keyframes bye{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#splash .fill,#splash circle{animation:none}}
+</style>
+</head>
+<body>
+<div id="splash" onclick="this.hidden=true">
+<svg width="120" height="160" viewBox="0 0 120 160" aria-hidden="true">
+<path d="M72 42L92 4" stroke="#d0001b" stroke-width="7" stroke-linecap="round"/>
+<path class="fill" d="M24 55H96L86 146H34Z" fill="#ffb81c"/>
+<g fill="#fff"><circle cx="48" cy="130" r="4"/><circle cx="70" cy="138" r="3" style="animation-delay:.3s"/><circle cx="60" cy="120" r="5" style="animation-delay:.6s"/></g>
+<path d="M18 36H102L90 152H30Z" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+</svg>
+<strong>Gestión de pedidos de bebidas</strong>
+<b>Bullguer</b>
+</div>
+<main>
+<h1>Pedido de bebidas</h1>
+<p>Cuenta cuántas unidades hay y anótalas. Si no hay, escribe 0.</p>
+<nav id="tabs"></nav>
+<div id="list"></div>
+<h2>Pedido</h2>
+<p id="status" role="status"></p>
+<div id="notes"></div>
+<div id="out" hidden>
+<textarea id="msg" readonly aria-label="Mensaje del pedido"></textarea>
+<div class="row"><button class="main" id="copy">Copiar pedido</button><a class="btn" id="wa" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+</div>
+<div class="row"><button id="clear">Borrar este conteo</button></div>
+</main>
+<script>
+// [nombre, mínimo, ideal, unidades por empaque]; empaque "m" = media canasta (15)
+const G=(titulo,tope,items,mezcla)=>({titulo,tope,mezcla,items});
+const DATA={
+"Coca-Cola":[
+ G("Vidrio 350",0,[["Coca-Cola 350 vidrio",10,20,"m",12],["Quatro 350 vidrio",8,15,"m",12]],"coca"),
+ G("PET pequeñas",0,[["Coca-Cola PET 250",12,20,12,36],["Quatro PET 250",8,12,12,24],["Coca-Cola PET 400",3,12,12,12]]),
+ G("Vidrio 237 ml",0,[["Quatro vidrio 237",6,12,"m",15],["Coca-Cola vidrio 237",8,20,"m",30]],"coca"),
+ G("1.5 litros y Fuze Tea",0,[["Coca-Cola 1.5 L",5,10,12,12],["Quatro 1.5 L",4,6,6,6],["Sprite 1.5 L",4,6,6,6],["Fuze Tea durazno",2,6,6,6],["Fuze Tea limón",2,6,6,6]])
+],
+"Postobón":[
+ G("Gaseosas PET 250",45,["Colombiana","Pepsi","Uva","Manzana"].map(n=>[n+" PET 250",5,15,12])),
+ G("Gaseosas vidrio 250",55,[...["Colombiana","Pepsi","Uva","Manzana"].map(n=>[n+" vidrio 250",6,12,"m"]),["7up vidrio 250",4,10,"m"]],"gaseosa"),
+ G("Refajo",0,[["Refajo Andina 310 ml",5,12,6]]),
+ G("Gaseosas 1.5 litros",20,["Colombiana","Manzana","Ginger","Pepsi","Uva"].map(n=>[n+" 1.5 L",2,4,6])),
+ G("Agua y jugo en caja",0,[["Agua Cristal 600 ml",4,15,24],["Agua pequeña 300 ml",5,20,24],["Jugo Hit caja niños 200 ml",5,12,24]]),
+ G("Jugo Hit vidrio 250",55,["Mora","Mango","Tropical","Lulo","Naranja piña"].map(n=>["Hit "+n+" vidrio",5,12,"m"]),"jugo Hit"),
+ G("Hit tetrapack litro",15,["Mora","Mango","Tropical","Piña"].map(n=>["Hit "+n+" litro",2,4,6]))
+],
+"Cerveza":[
+ G("Canasta",0,[["Club Dorada",4,15,30],["Club Roja",4,15,30]]),
+ G("Latas",0,[["Águila lata 330 ml",4,15,6],["Poker lata 330 ml",4,15,6],["Budweiser lata 237 ml",4,15,24]])
+]};
+const KEY="conteo-bebidas";
+let c={};try{c=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let tab="Coca-Cola",sure=false;
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(c))}catch(e){}};
+const has=n=>c[n]!==undefined&&c[n]!=="";
+
+function draw(){
+ document.body.dataset.p=tab;
+ $("tabs").innerHTML=Object.keys(DATA).map(k=>`<button aria-pressed="${k===tab}" data-t="${k}">${k}</button>`).join("");
+ $("list").innerHTML=DATA[tab].map(g=>`<h2>${g.titulo}</h2>`+g.items.map(([n])=>`<div class="item"><span>${n}</span><div class="step"><button data-d="-1" aria-label="Restar 1 a ${n}">−</button><input type="number" min="0" step="1" inputmode="numeric" aria-label="${n}" data-n="${n}" value="${has(n)?c[n]:""}"><button data-d="1" aria-label="Sumar 1 a ${n}">+</button></div></div>`).join("")).join("");
+ sure=false;$("clear").textContent="Borrar este conteo";
+ calc();
+}
+
+const nom=n=>(tab==="Coca-Cola"?n.replace("vidrio 237","237 ml"):n).replace(" vidrio","");
+function calc(){
+ const missing=DATA[tab].flatMap(g=>g.items).filter(([n])=>!has(n)).length;
+ $("notes").innerHTML="";$("out").hidden=true;
+ if(missing){$("status").textContent=`Faltan ${missing} productos por contar.`;return}
+ const lines=[],halves={},notes=[];
+ for(const g of DATA[tab]){
+  const stock=g.items.reduce((s,[n])=>s+ +c[n],0);
+  if(g.tope&&stock>=g.tope){notes.push(`${g.titulo}: hay ${stock} en total (tope ${g.tope}), no se pide ningún sabor.`);continue}
+  const ps=g.items.map(([n,min,ideal,pack,lim])=>{
+   const u=pack==="m"?15:pack;
+   let need=+c[n]<min?Math.ceil((ideal-c[n])/u):0;
+   while(lim&&need>1&&Math.abs(+c[n]+need*u-lim)>=Math.abs(+c[n]+(need-1)*u-lim))need--;
+   return{n,ideal,pack,u,lim:lim||0,have:+c[n],q:0,need};
+  });
+  const low=(a,b)=>(a.have+a.q*a.u)/a.ideal-(b.have+b.q*b.u)/b.ideal;
+  let total=stock;
+  // Un empaque a la vez, repartido entre sabores, hasta quedar lo más cerca posible del tope
+  for(;;){
+   const p=ps.filter(p=>p.q<p.need).sort((a,b)=>a.q-b.q||low(a,b))[0];
+   if(!p||(g.tope&&Math.abs(total+p.u-g.tope)>=Math.abs(total-g.tope)))break;
+   p.q++;total+=p.u;
+  }
+  if(g.tope&&ps.some(p=>p.need&&!p.q))notes.push(`${g.titulo}: por el tope no se piden ${ps.filter(p=>p.need&&!p.q).map(p=>p.n).join(", ")}.`);
+  if(g.mezcla){
+   const h=halves[g.mezcla]||(halves[g.mezcla]={ps:[],tope:g.tope,total:0});
+   h.ps.push(...ps);h.total+=total;h.tope+=ps.reduce((s,p)=>s+p.lim,0);
+   continue;
+  }
+  for(const p of ps)if(p.q){
+   const und=p.q*p.u;
+   if(p.n.includes("caja niños"))lines.push(`${p.q} paca(s) de 24 unidades de Jugo Hit caja niños 200 ml, surtida entre Mora y Mango`);
+   else if(p.n.startsWith("Refajo"))lines.push(`${p.q} six pack de Refajo Andina`);
+   else if(p.n.startsWith("Agua"))lines.push(`${p.q} paca(s) de ${p.n} (${und} und)`);
+   else if(p.pack===30)lines.push(`${p.q} canasta(s) de ${p.n}`);
+   else lines.push(`${und} und de ${p.n.replace(" litro"," Tetrapack litro")}`);
+  }
+ }
+ // Las medias canastas se completan y se emparejan en canastas surtidas
+ for(const [mezcla,h] of Object.entries(halves)){
+  const sum=h.ps.reduce((s,p)=>s+p.q,0);
+  if(sum%2){
+   const menos=sum>1&&h.tope&&Math.abs(h.total-15-h.tope)<=Math.abs(h.total+15-h.tope);
+   const low=(a,b)=>(a.have+a.q*15)/a.ideal-(b.have+b.q*15)/b.ideal;
+   if(menos){h.ps.filter(p=>p.q).sort((a,b)=>low(b,a))[0].q--}
+   else{
+    const p=[...h.ps].sort((a,b)=>a.q-b.q||low(a,b))[0];
+    p.q++;notes.push(`Se agregó media canasta de ${p.n} para completar la canasta.`);
+   }
+  }
+  const sueltas=[];
+  const tipo=mezcla==="coca"?"vidrio":"vidrio 250";
+  for(const p of h.ps){
+   for(let i=1;i<p.q;i+=2)lines.push(`1 canasta ${tipo} de ${nom(p.n)}`);
+   if(p.q%2)sueltas.push(nom(p.n));
+  }
+  sueltas.sort();
+  for(let i=0;i<sueltas.length;i+=2)lines.push(`1 canasta ${tipo} surtida entre ${sueltas[i]} y ${sueltas[i+1]}`);
+ }
+ $("notes").innerHTML=notes.map(t=>`<p class="warn">${t}</p>`).join("");
+ if(!lines.length){$("status").textContent="Hoy no hay que pedir nada a este proveedor.";return}
+ $("status").textContent="Revisa el pedido y envíalo.";
+ const msg="El pedido sería:\n\n"+lines.join("\n")+"\n\nMuchas gracias.";
+ $("msg").value=msg;$("wa").href="https://wa.me/?text="+encodeURIComponent(msg);
+ $("copy").textContent="Copiar pedido";$("out").hidden=false;
+}
+
+$("tabs").onclick=e=>{const t=e.target.dataset.t;if(t){tab=t;draw()}};
+$("list").onclick=e=>{
+ const d=+e.target.dataset.d;if(!d)return;
+ const i=e.target.parentNode.querySelector("input");
+ i.value=Math.max(0,(+i.value||0)+d);
+ c[i.dataset.n]=+i.value;save();calc();
+};
+$("list").oninput=e=>{const v=e.target.value;c[e.target.dataset.n]=v===""?"":Math.max(0,Math.floor(+v));save();calc()};
+$("copy").onclick=async()=>{
+ try{await navigator.clipboard.writeText($("msg").value);$("copy").textContent="Pedido copiado"}
+ catch(e){$("msg").select();$("copy").textContent="Mantén presionado el texto y copia"}
+};
+$("clear").onclick=()=>{
+ if(!sure){sure=true;$("clear").textContent="Toca otra vez para borrar";return}
+ DATA[tab].forEach(g=>g.items.forEach(([n])=>delete c[n]));save();draw();
+};
+draw();
+</script>
+</body>
+</html>
